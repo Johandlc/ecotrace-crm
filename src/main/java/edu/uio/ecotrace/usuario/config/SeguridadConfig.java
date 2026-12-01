@@ -42,7 +42,8 @@ public class SeguridadConfig {
                                                    SecurityContextRepository contexto) throws Exception {
         http.cors(Customizer.withDefaults())
                 // CSRF para una SPA: el token viaja en la cookie XSRF-TOKEN y vuelve en la cabecera X-XSRF-TOKEN.
-                .csrf(csrf -> csrf.spa())
+                // /simulador/** es el laboratorio SOAP simulado (servidor-a-servidor, sin cookies): sin CSRF.
+                .csrf(csrf -> csrf.spa().ignoringRequestMatchers("/simulador/**"))
                 .securityContext(sc -> sc.securityContextRepository(contexto))
                 .sessionManagement(s -> s.sessionFixation(f -> f.changeSessionId()))
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()))
@@ -54,6 +55,7 @@ public class SeguridadConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/login", "/api/v1/auth/portada", "/api/v1/auth/csrf").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/simulador/**").permitAll() // sólo existe con el simulador activado
                         .requestMatchers(HttpMethod.GET, "/api/v1/territorio/**").permitAll()
                         .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/auth/**").authenticated()

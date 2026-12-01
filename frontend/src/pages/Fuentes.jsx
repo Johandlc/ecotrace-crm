@@ -87,6 +87,87 @@ function LabUpload() {
   )
 }
 
+// Fecha local AAAA-MM-DD (para inputs type="date")
+const isoLocal = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+
+/** Incorporación de datos de un tercero por SOAP: el backend llama al servicio del laboratorio (WSDL) y valida el lote. */
+function LabSoap() {
+  const { sincronizarLaboratorio, toast, mode } = useStore()
+  const hoy = new Date()
+  const [desde, setDesde] = useState(isoLocal(new Date(hoy.getTime() - 30 * 86400000)))
+  const [hasta, setHasta] = useState(isoLocal(hoy))
+  const [busy, setBusy] = useState(false)
+  const [res, setRes] = useState(null)
+  const [error, setError] = useState(null)
+  const [verXml, setVerXml] = useState(null) // 'peticion' | 'respuesta' | null
+
+  if (mode !== 'api') return <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">La integración SOAP la ejecuta el servidor: no está disponible en modo local.</p>
+
+  const consultar = async () => {
+    setBusy(true); setError(null)
+    try { setRes(await sincronizarLaboratorio(desde, hasta)) } catch (e) { setError(e.message); setRes(null); toast(e.message, 'danger') }
+    setBusy(false)
+  }
+  const i = res?.ingesta
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Desde"><input type="date" className={inputCls} value={desde} onChange={(e) => setDesde(e.target.value)} /></Field>
+        <Field label="Hasta"><input type="date" className={inputCls} value={hasta} onChange={(e) => setHasta(e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted">Operación <code className="rounded bg-stone-100 px-1">ObtenerResultados</code> · SOAP 1.1 · <a className="underline" href="/simulador/laboratorio/ws?wsdl" target="_blank" rel="noreferrer">ver WSDL</a></p>
+        <Button variant="ext" icon={RefreshCw} loading={busy} onClick={consultar}>Consultar por SOAP</Button>
+      </div>
+      <AnimatePresence mode="wait">
+        {error && <motion.p key="e" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</motion.p>}
+        {res && (
+          <motion.div key={res.numeroLote + (i?.id ?? '')} initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring} className="rounded-xl border border-ext-300/60 bg-white p-4">
+            <div className="flex flex-wrap items-center gap-2"><Badge tone="ext">Lote {res.numeroLote}</Badge><span className="text-xs text-muted">{res.laboratorio} · {res.acreditacion}</span></div>
+            <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+              {[['Muestras', res.totalMuestras, ''], ['Nuevas', i?.accepted ?? 0, 'text-int-700'], ['Ya existían', i?.duplicates ?? 0, 'text-muted'], ['Rechazadas', i?.rejected ?? 0, 'text-red-700']].map(([l, v, c]) => (
+                <div key={l} className="rounded-lg bg-stone-50 p-2"><p className={`text-lg font-semibold ${c}`}>{v}</p><p className="text-[10px] text-muted">{l}</p></div>
+              ))}
+            </div>
+            {i?.errors?.length > 0 && <ul className="mt-2 space-y-0.5 text-xs text-red-700">{i.errors.slice(0, 4).map((e) => <li key={e.row}>Fila {e.row}: {e.reason}</li>)}</ul>}
+            {i?.findings > 0 && <p className="mt-2 text-xs text-ext-700">{i.findings} hallazgo(s) abierto(s) por resultados fuera de norma.</p>}
+            <div className="mt-3 flex gap-2">
+              {['peticion', 'respuesta'].map((k) => (
+                <button key={k} onClick={() => setVerXml(verXml === k ? null : k)} className={`rounded-lg px-2.5 py-1 text-xs font-medium ${verXml === k ? 'bg-ink text-white' : 'border border-line text-muted'}`}>{k === 'peticion' ? 'Sobre enviado' : 'Sobre recibido'}</button>
+              ))}
+            </div>
+            <AnimatePresence>
+              {verXml && (
+                <motion.pre initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                  className="mt-2 max-h-64 overflow-auto rounded-lg bg-ink p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-int-100 scroll-thin">
+                  {(verXml === 'peticion' ? res.peticionXml : res.respuestaXml).replace(/></g, '>\n<')}
+                </motion.pre>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function LabFuente() {
+  const [modo, setModo] = useState('soap')
+  return (
+    <div>
+      <div className="mb-3 inline-flex rounded-xl border border-line bg-white p-1 text-sm">
+        {[['soap', 'Servicio SOAP'], ['csv', 'Archivo CSV']].map(([k, l]) => (
+          <button key={k} onClick={() => setModo(k)} className={`relative rounded-lg px-3 py-1 font-medium ${modo === k ? 'text-white' : 'text-muted'}`}>
+            {modo === k && <motion.span layoutId="lab-modo" transition={spring} className="absolute inset-0 rounded-lg bg-ext-700" />}
+            <span className="relative">{l}</span>
+          </button>
+        ))}
+      </div>
+      {modo === 'soap' ? <LabSoap /> : <LabUpload />}
+    </div>
+  )
+}
+
 function AuthorityFeed() {
   const { data, create, api, toast } = useStore()
   const [notice, setNotice] = useState(null)
@@ -173,7 +254,7 @@ export default function Fuentes() {
               <Button variant="ext" icon={RefreshCw} loading={syncing} onClick={syncExternal}>Sincronizar</Button>
             </div>
           </Source>
-          <Source tone="ext" icon={FlaskConical} title="Laboratorios acreditados" channel="Carga CSV · externa" i={4}><LabUpload /></Source>
+          <Source tone="ext" icon={FlaskConical} title="Laboratorios acreditados" channel="Servicio SOAP o carga CSV · externa (tercero)" i={4}><LabFuente /></Source>
           <Source tone="ext" icon={Landmark} title="Autoridad ambiental" channel="Boletín regulatorio · externa (simulado)" i={5}><AuthorityFeed /></Source>
           <Source tone="ext" icon={MessageSquare} title="Comunidad" channel="Portal público · externa" i={6}><CommunityForm /></Source>
         </div>

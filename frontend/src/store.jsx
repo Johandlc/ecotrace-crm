@@ -124,6 +124,15 @@ export function StoreProvider({ children }) {
     }
   }, [data, syncing, afterIngest, toast])
 
+  /** Consulta al laboratorio (tercero) por SOAP; el backend integra el lote y aquí se refresca el núcleo. */
+  const sincronizarLaboratorio = useCallback(async (desde, hasta) => {
+    setPulse({ at: Date.now(), source: 'externa' })
+    const res = await internalApi.laboratorioSoap(desde, hasta)
+    if (res.ingesta) await afterIngest(res.ingesta, { source: 'externa', label: `Laboratorio SOAP · lote ${res.numeroLote}` })
+    else toast('El laboratorio no reportó muestras en ese rango', 'warn')
+    return res
+  }, [afterIngest, toast])
+
   // Flujo de sensores en vivo (fuente interna, simulada)
   useEffect(() => {
     // Sólo quien puede editar genera lecturas simuladas (un LECTOR recibiría 403).
@@ -166,6 +175,6 @@ export function StoreProvider({ children }) {
   }), [])
   const pendientes = useMemo(() => alerts.filter((a) => !revisadas.has(a.id)), [alerts, revisadas])
 
-  const value = { data, mode, estadoAuth, sesion, login, logout, entrarModoLocal, confirmarIngreso, puede, portada: internalApi.portada, refresh, toast, toasts, stage, pulse, live, setLive, syncing, syncExternal, runIngest, alerts, pendientes, revisadas, toggleRevisada, api: internalApi, ...crud }
+  const value = { data, mode, estadoAuth, sesion, login, logout, entrarModoLocal, confirmarIngreso, puede, portada: internalApi.portada, refresh, toast, toasts, stage, pulse, live, setLive, syncing, syncExternal, sincronizarLaboratorio, runIngest, alerts, pendientes, revisadas, toggleRevisada, api: internalApi, ...crud }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

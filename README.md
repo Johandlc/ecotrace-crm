@@ -22,7 +22,7 @@ Requisitos: **JDK 25 o superior**, **PostgreSQL** (probado con 18) y Node 20+ (M
    ```bash
    cd frontend && npm install && npm run dev
    ```
-4. **Pruebas** (21 casos; usan la base `ecotrace_test`, que se limpia en cada corrida):
+4. **Pruebas** (27 casos; usan la base `ecotrace_test`, que se limpia en cada corrida):
    ```bash
    ./mvnw test
    ```
@@ -97,6 +97,31 @@ El frontend (React 19 + Motion + Tailwind + Leaflet) separa **vistas** (`pages/`
 | Validaciones manuales con `if` | Bean Validation en DTOs |
 | La prueba `contextLoads` dependía de una BD sin preparar | Base `ecotrace_test` limpiada y migrada por Flyway en cada corrida |
 | Rutas inexistentes respondían 500 | 404 con `NoResourceFoundException` |
+
+## Integración SOAP con un tercero (laboratorio)
+
+EcoTrace incorpora resultados de laboratorio de un **tercero vía SOAP 1.1** (document/literal), siguiendo la carpeta
+`integracion/.../soap` y `resources/wsdl` del repositorio de referencia. El proveedor es **simulado** (Laboratorio Ambiental Andino, ficticio).
+
+```
+src/main/resources/wsdl/laboratorio-resultados.wsdl      contrato: ObtenerResultados + ErrorLaboratorio (Fault)
+integracion/soap/laboratorio/
+├── config/      LaboratorioSoapProperties (url, código de cliente, timeout, simulador)
+├── client/      LaboratorioResultadosPort (puerto) · LaboratorioSoapClient (sobre, SOAPAction, Fault, XSD) · SoapXml (parser anti-XXE)
+├── request/     ObtenerResultadosRequest
+├── response/    ObtenerResultadosResponse · LoteLaboratorio · MuestraLaboratorio
+├── service/     IntegracionLaboratorioService(+Impl): SOAP → capa de integración (validación, duplicados, hallazgos)
+├── controller/  POST /api/v1/integracion/externa/laboratorio/sincronizar
+└── simulador/   laboratorio falso en /simulador/laboratorio/ws (sólo dev/test)
+```
+
+- La respuesta se **valida contra el XSD del WSDL** antes de usarse; los `soap:Fault` llegan como 502 con el código del laboratorio.
+- Los resultados entran por la misma capa de integración que el resto de fuentes: un punto desconocido se rechaza, lo repetido se omite y las excedencias abren hallazgos.
+- Para un proveedor real: `LAB_SOAP_URL=https://…` y `ecotrace.soap.laboratorio.simulador=false`.
+
+```bash
+curl -s "http://localhost:8080/simulador/laboratorio/ws?wsdl"      # contrato publicado por el simulador
+```
 
 ## Datos reales y cómo actualizarlos
 

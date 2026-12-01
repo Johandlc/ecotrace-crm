@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Contrato SOAP 1.1 (document/literal) del servicio de RESULTADOS DE LABORATORIO de un tercero.
+  Tercero SIMULADO: "Laboratorio Ambiental Andino" (acreditado ante el SAE, ficticio) entrega a EcoTrace
+  los resultados de muestras de agua tomadas en los puntos de monitoreo del CRM.
+
+  Operación: ObtenerResultados(codigoCliente, fechaDesde, fechaHasta[, puntoMonitoreo]) → lote + muestras
+  Errores:   soap:Fault con detalle ErrorLaboratorio (codigo, mensaje)
+-->
+<wsdl:definitions name="LaboratorioResultados"
+    targetNamespace="urn:ecotrace:sim:laboratorio:v1"
+    xmlns:tns="urn:ecotrace:sim:laboratorio:v1"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <wsdl:types>
+    <xs:schema targetNamespace="urn:ecotrace:sim:laboratorio:v1" xmlns:tns="urn:ecotrace:sim:laboratorio:v1" xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+      <xs:element name="ObtenerResultadosRequest">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="codigoCliente" type="xs:string"/>
+            <xs:element name="fechaDesde" type="xs:date"/>
+            <xs:element name="fechaHasta" type="xs:date"/>
+            <xs:element name="puntoMonitoreo" type="xs:string" minOccurs="0"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="ObtenerResultadosResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="lote" type="tns:Lote"/>
+            <xs:element name="muestra" type="tns:Muestra" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:complexType name="Lote">
+        <xs:sequence>
+          <xs:element name="numeroLote" type="xs:string"/>
+          <xs:element name="fechaEmision" type="xs:dateTime"/>
+          <xs:element name="laboratorio" type="xs:string"/>
+          <xs:element name="acreditacionSAE" type="xs:string"/>
+          <xs:element name="totalMuestras" type="xs:int"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      <xs:complexType name="Muestra">
+        <xs:sequence>
+          <xs:element name="codigoMuestra" type="xs:string"/>
+          <xs:element name="puntoMonitoreo" type="xs:string"/>
+          <xs:element name="parametro" type="xs:string"/>
+          <xs:element name="valor" type="xs:decimal"/>
+          <xs:element name="unidad" type="xs:string"/>
+          <xs:element name="fechaMuestreo" type="xs:dateTime"/>
+          <xs:element name="metodo" type="xs:string"/>
+          <xs:element name="cadenaCustodia" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      <xs:element name="ErrorLaboratorio">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="codigo" type="xs:string"/>
+            <xs:element name="mensaje" type="xs:string"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+
+  <wsdl:message name="ObtenerResultadosEntrada"><wsdl:part name="parameters" element="tns:ObtenerResultadosRequest"/></wsdl:message>
+  <wsdl:message name="ObtenerResultadosSalida"><wsdl:part name="parameters" element="tns:ObtenerResultadosResponse"/></wsdl:message>
+  <wsdl:message name="ErrorLaboratorioMensaje"><wsdl:part name="fault" element="tns:ErrorLaboratorio"/></wsdl:message>
+
+  <wsdl:portType name="LaboratorioResultadosPort">
+    <wsdl:operation name="ObtenerResultados">
+      <wsdl:input message="tns:ObtenerResultadosEntrada"/>
+      <wsdl:output message="tns:ObtenerResultadosSalida"/>
+      <wsdl:fault name="ErrorLaboratorio" message="tns:ErrorLaboratorioMensaje"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="LaboratorioResultadosSoap11" type="tns:LaboratorioResultadosPort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="ObtenerResultados">
+      <soap:operation soapAction="urn:ecotrace:sim:laboratorio:v1/ObtenerResultados"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="ErrorLaboratorio"><soap:fault name="ErrorLaboratorio" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="LaboratorioResultadosService">
+    <wsdl:port name="LaboratorioResultadosSoap11" binding="tns:LaboratorioResultadosSoap11">
+      <soap:address location="http://localhost:8080/simulador/laboratorio/ws"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

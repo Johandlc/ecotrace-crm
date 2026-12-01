@@ -23,6 +23,8 @@ export const internalApi = {
   login: (username, password) => http.post('/auth/login', { username, password }),
   logout: () => http.post('/auth/logout'),
   sesion: () => http.get('/auth/me'),
+  // ---- Tercero vía SOAP: resultados del laboratorio acreditado ----
+  laboratorioSoap: (desde, hasta, puntoId) => http.post('/integracion/externa/laboratorio/sincronizar', { desde, hasta, puntoId: puntoId || null }),
   // ---- Administración de usuarios (ADMIN) ----
   usuarios: {
     listar: () => http.get('/usuarios'),

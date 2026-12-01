@@ -47,7 +47,7 @@ public class WebConfig implements WebMvcConfigurer {
                         Resource r = location.createRelative(path);
                         if (r.exists() && r.isReadable()) return r;
                         // /api, /v3 (OpenAPI) y rutas con extensión no se reescriben: deben dar 404 real.
-                        if (path.startsWith("api/") || path.startsWith("v3/") || path.contains(".")) return null;
+                        if (path.startsWith("api/") || path.startsWith("v3/") || path.startsWith("simulador/") || path.contains(".")) return null;
                         Resource index = new ClassPathResource("/static/index.html");
                         return index.exists() ? index : null;
                     }

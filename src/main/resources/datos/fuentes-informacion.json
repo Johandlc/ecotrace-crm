@@ -43,6 +43,11 @@
   { "id": "usfq2012", "tipo": "referencia", "nombre": "Inventario de emisiones del tráfico vehicular del DMQ, año base 2012", "institucion": "Universidad San Francisco de Quito", "url": "https://repositorio.usfq.edu.ec/handle/23000/4178", "licencia": "Repositorio académico",
     "que": "Tráfico vehicular: ~20 808 t/año de NOx y ~1 211 t/año de PM2.5; los diésel aportan ~82 % del PM2.5 del tráfico.",
     "uso": "Contexto de los corredores de tráfico en la capa Emisiones.", "como": "Citado en la ficha de corredores", "limitaciones": "Año base 2012." },
+  { "id": "laboratorio-soap", "tipo": "simulado", "nombre": "Laboratorio Ambiental Andino — servicio SOAP (tercero simulado)", "institucion": "Proveedor ficticio acreditado ante el SAE", "url": null, "licencia": "—", "periodo": "Bajo demanda",
+    "que": "Resultados de muestras de agua (pH, DBO₅, SST) con número de lote, método y cadena de custodia, mediante la operación SOAP ObtenerResultados.",
+    "uso": "Fuentes → Laboratorios acreditados → Servicio SOAP; los resultados pasan por la capa de integración y abren hallazgos si exceden la norma.",
+    "como": "src/main/resources/wsdl/laboratorio-resultados.wsdl · integracion/soap/laboratorio (cliente, servicio, simulador)",
+    "limitaciones": "El proveedor es simulado (/simulador/laboratorio/ws, sólo en dev/test). Para un laboratorio real basta con definir LAB_SOAP_URL y desactivar el simulador." },
   { "id": "demo", "tipo": "simulado", "nombre": "Datos de demostración", "institucion": "EcoTrace", "url": null, "licencia": "—",
     "que": "Puntos de agua y ruido, sensores «en vivo», boletín de la autoridad, partes interesadas, quejas y hallazgos de ejemplo.",
     "uso": "Mostrar el flujo completo del CRM.", "como": "Canal «demo» en lecturas; nombres terminados en «— demo».", "limitaciones": "No representan mediciones reales." }
