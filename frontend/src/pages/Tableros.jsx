@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { AnimatedNumber, Card, PageHeader, spring } from '../components/ui'
 import { FuenteBtn } from '../components/Fuentes'
 import { CATEGORIAS, NIVELES, promediosNormativos } from '../lib/alerts'
+import { puedeVerRuta, rolDe } from '../lib/menu'
 import { AQ_LEVELS, PARAMS, aqLevel, fmt, fmtTime, ago } from '../lib/params'
 
 const ICONOS = { aire: Wind, agua: Droplets, cumplimiento: ShieldCheck, gestion: ClipboardList }
@@ -64,7 +65,8 @@ function Medidor({ a }) {
 }
 
 function Alerta({ a, abierta, onToggle, revisada }) {
-  const { toggleRevisada, create } = useStore()
+  const { toggleRevisada, create, sesion, puede } = useStore()
+  const rol = rolDe(sesion)
   const Icon = ICONOS[a.kind] || Info
   const n = NIVELES[a.level]
   return (
@@ -101,9 +103,9 @@ function Alerta({ a, abierta, onToggle, revisada }) {
               {a.stale && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 md:col-span-3 lg:col-span-1 xl:col-span-3">Basado en el último dato publicado ({fmtTime(a.ts)}). La REMMAQ publica sus datos validados con rezago.</p>}
               <div className="flex flex-wrap items-center gap-2 md:col-span-3 lg:col-span-1 xl:col-span-3">
                 {a.kind === 'aire' && <a href={`#/mapa?p=${a.pointId}`} className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-sm font-medium text-white"><MapIcon className="size-4" />Ver en el mapa</a>}
-                {a.pointId && <a href={`#/monitoreo?p=${a.pointId}`} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-sm font-medium"><Activity className="size-4" />Ver serie</a>}
-                {!a.pointId && <a href={`#/${a.to}`} className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-sm font-medium text-white">Ir a {CATEGORIAS[a.kind]?.label.toLowerCase()}</a>}
-                {(a.kind === 'aire' || a.kind === 'agua') && (
+                {a.pointId && puedeVerRuta(rol, 'monitoreo') && <a href={`#/monitoreo?p=${a.pointId}`} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-sm font-medium"><Activity className="size-4" />Ver serie</a>}
+                {!a.pointId && puedeVerRuta(rol, a.to) && <a href={`#/${a.to}`} className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-sm font-medium text-white">Ir a {CATEGORIAS[a.kind]?.label.toLowerCase()}</a>}
+                {(a.kind === 'aire' || a.kind === 'agua') && puede('editar') && (
                   <button onClick={() => create('findings', { title: a.title, severity: a.level === 'media' ? 'media' : 'alta', status: 'abierto', origin: 'alerta', pointId: a.pointId, param: a.param, due: Date.now() + 7 * 86400000, owner: 'Sin asignar' }, 'Hallazgo creado desde la alerta')}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-sm font-medium"><Plus className="size-4" />Crear hallazgo</button>
                 )}

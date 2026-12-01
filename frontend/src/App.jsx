@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Workflow, Globe, Database, ShieldCheck, Activity, TriangleAlert, Users, LayoutDashboard, FileText,
-  Leaf, Bell, RefreshCw, Radio, Menu, X, Shuffle, Map as MapIcon, BookOpen, Server, HardDrive, UserCog, LogOut, ChevronDown, Compass,
+  Workflow, Globe, Database, ShieldCheck, Activity, TriangleAlert, Users, FileText,
+  Leaf, Bell, RefreshCw, Radio, Menu, X, Shuffle, Map as MapIcon, BookOpen, Server, HardDrive, UserCog, LogOut, ChevronDown, Compass, Home,
 } from 'lucide-react'
 import { useStore } from './store'
 import { Button, spring } from './components/ui'
@@ -24,37 +24,50 @@ import MapaQuito from './pages/MapaQuito'
 import FuentesDatos from './pages/FuentesDatos'
 import Login from './pages/Login'
 import Usuarios from './pages/Usuarios'
+import Inicio from './pages/Inicio'
+import { ETIQUETAS, MAS, MENU, puedeVerRuta, rolDe } from './lib/menu'
 
-export const NAV = [
-  { group: 'Visión', items: [
-    { id: 'flujo', label: 'Flujo de datos', icon: Workflow, page: Flujo },
-    { id: 'mapa', label: 'Mapa de Quito', icon: MapIcon, page: MapaQuito, tone: 'ext' },
-    { id: 'datos', label: 'Fuentes de información', icon: BookOpen, page: FuentesDatos },
-  ] },
-  { group: 'Entrada', items: [
-    { id: 'fuentes', label: 'Fuentes', icon: Globe, page: Fuentes, tone: 'ext' },
-    { id: 'integracion', label: 'Integración y validación', icon: Shuffle, page: Integracion },
-  ] },
-  { group: 'Núcleo', items: [{ id: 'nucleo', label: 'Núcleo de datos', icon: Database, page: Nucleo }] },
-  { group: 'Módulos', items: [
-    { id: 'cumplimiento', label: 'Cumplimiento', icon: ShieldCheck, page: Cumplimiento, tone: 'int' },
-    { id: 'monitoreo', label: 'Monitoreo', icon: Activity, page: Monitoreo, tone: 'int' },
-    { id: 'hallazgos', label: 'Hallazgos', icon: TriangleAlert, page: Hallazgos, tone: 'int' },
-    { id: 'relaciones', label: 'Relaciones', icon: Users, page: Relaciones, tone: 'ext' },
-  ] },
-  { group: 'Salida', items: [
-    { id: 'tableros', label: 'Tableros y alertas', icon: LayoutDashboard, page: Tableros },
-    { id: 'reportes', label: 'Reportes y portal', icon: FileText, page: Reportes, tone: 'ext' },
-  ] },
-  { group: 'Administración', permiso: 'administrar', soloApi: true, items: [
-    { id: 'usuarios', label: 'Usuarios y roles', icon: UserCog, page: Usuarios },
-  ] },
-]
-const ALL = NAV.flatMap((g) => g.items)
+/** Catálogo de páginas. Qué ve cada rol se define en lib/menu.js. */
+const PAGINAS = {
+  inicio: { icon: Home, page: Inicio },
+  mapa: { icon: MapIcon, page: MapaQuito, tone: 'ext' },
+  tableros: { icon: Bell, page: Tableros },
+  reportes: { icon: FileText, page: Reportes, tone: 'ext' },
+  hallazgos: { icon: TriangleAlert, page: Hallazgos, tone: 'int' },
+  monitoreo: { icon: Activity, page: Monitoreo, tone: 'int' },
+  cumplimiento: { icon: ShieldCheck, page: Cumplimiento, tone: 'int' },
+  relaciones: { icon: Users, page: Relaciones, tone: 'ext' },
+  fuentes: { icon: Globe, page: Fuentes, tone: 'ext' },
+  usuarios: { icon: UserCog, page: Usuarios, soloApi: true },
+  integracion: { icon: Shuffle, page: Integracion },
+  nucleo: { icon: Database, page: Nucleo },
+  flujo: { icon: Workflow, page: Flujo },
+  datos: { icon: BookOpen, page: FuentesDatos },
+}
+
+function ItemMenu({ id, onNav, count }) {
+  const P = PAGINAS[id]
+  return (
+    <NavLink to={`/${id}`} onClick={onNav} className={({ isActive }) => `relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors ${isActive ? 'text-ink' : 'text-muted hover:text-ink'}`}>
+      {({ isActive }) => (
+        <>
+          {isActive && <motion.span layoutId="nav-active" transition={spring} className="absolute inset-0 rounded-xl border border-line bg-white shadow-sm" />}
+          <P.icon className={`relative size-4 ${P.tone === 'ext' ? 'text-ext-500' : P.tone === 'int' ? 'text-int-500' : ''}`} />
+          <span className="relative flex-1">{ETIQUETAS[id]}</span>
+          {!!count && <span className="relative rounded-full bg-ink/90 px-1.5 text-[10px] font-semibold text-white tabular-nums">{count}</span>}
+        </>
+      )}
+    </NavLink>
+  )
+}
 
 function Sidebar({ onNav }) {
-  const { pendientes: alerts, data, puede, mode } = useStore()
-  const grupos = NAV.filter((g) => (!g.permiso || puede(g.permiso)) && (!g.soloApi || mode === 'api'))
+  const { pendientes: alerts, data, mode, sesion } = useStore()
+  const rol = rolDe(sesion)
+  const location = useLocation()
+  const disponible = (id) => !PAGINAS[id].soloApi || mode === 'api'
+  const mas = MAS[rol].filter(disponible)
+  const [abrirMas, setAbrirMas] = useState(() => mas.some((id) => location.pathname === `/${id}`))
   const counts = {
     hallazgos: data?.findings.filter((f) => f.status !== 'cerrado').length,
     tableros: alerts.length,
@@ -62,35 +75,36 @@ function Sidebar({ onNav }) {
   }
   return (
     <nav className="flex h-full flex-col gap-5 overflow-y-auto p-4 scroll-thin">
-      <NavLink to="/flujo" onClick={onNav} className="flex items-center gap-2.5 px-2 pt-1">
+      <NavLink to="/inicio" onClick={onNav} className="flex items-center gap-2.5 px-2 pt-1">
         <motion.div whileHover={{ rotate: -12, scale: 1.08 }} className="grid size-9 place-items-center rounded-xl bg-int-700 text-int-50"><Leaf className="size-5" /></motion.div>
         <div>
           <p className="text-[15px] leading-tight font-semibold">EcoTrace</p>
           <p className="text-[11px] text-muted">CRM ambiental</p>
         </div>
       </NavLink>
-      {grupos.map((g) => (
-        <div key={g.group}>
-          <p className="mb-1.5 px-2 text-[10px] font-semibold tracking-[.16em] text-muted uppercase">{g.group}</p>
-          {g.items.map((it) => (
-            <NavLink key={it.id} to={`/${it.id}`} onClick={onNav} className={({ isActive }) => `relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors ${isActive ? 'text-ink' : 'text-muted hover:text-ink'}`}>
-              {({ isActive }) => (
-                <>
-                  {isActive && <motion.span layoutId="nav-active" transition={spring} className="absolute inset-0 rounded-xl border border-line bg-white shadow-sm" />}
-                  <it.icon className={`relative size-4 ${it.tone === 'ext' ? 'text-ext-500' : it.tone === 'int' ? 'text-int-500' : ''}`} />
-                  <span className="relative flex-1">{it.label}</span>
-                  {!!counts[it.id] && <span className="relative rounded-full bg-ink/90 px-1.5 text-[10px] font-semibold text-white tabular-nums">{counts[it.id]}</span>}
-                </>
-              )}
-            </NavLink>
-          ))}
+      {MENU[rol].map((g) => {
+        const items = g.items.filter(disponible)
+        return items.length > 0 && (
+          <div key={g.grupo}>
+            <p className="mb-1.5 px-2 text-[10px] font-semibold tracking-[.16em] text-muted uppercase">{g.grupo}</p>
+            {items.map((id) => <ItemMenu key={id} id={id} onNav={onNav} count={counts[id]} />)}
+          </div>
+        )
+      })}
+      {mas.length > 0 && (
+        <div>
+          <button onClick={() => setAbrirMas(!abrirMas)} className="flex w-full items-center justify-between px-2 text-[10px] font-semibold tracking-[.16em] text-muted uppercase hover:text-ink">
+            Más<motion.span animate={{ rotate: abrirMas ? 180 : 0 }}><ChevronDown className="size-3.5" /></motion.span>
+          </button>
+          <AnimatePresence initial={false}>
+            {abrirMas && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="mt-1.5 overflow-hidden">
+                {mas.map((id) => <ItemMenu key={id} id={id} onNav={onNav} />)}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      ))}
-      <div className="mt-auto rounded-2xl border border-line bg-white/70 p-3 text-xs text-muted">
-        <p className="font-medium text-ink">Leyenda</p>
-        <p className="mt-1.5 flex items-center gap-2"><span className="size-2.5 rounded bg-int-300" />Gestión interna</p>
-        <p className="mt-1 flex items-center gap-2"><span className="size-2.5 rounded bg-ext-300" />Partes externas</p>
-      </div>
+      )}
     </nav>
   )
 }
@@ -137,7 +151,8 @@ function Topbar({ onMenu }) {
     <header className="print:hidden sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-paper/80 px-4 py-3 backdrop-blur-md md:px-8">
       <button className="rounded-lg p-2 hover:bg-stone-100 lg:hidden" onClick={onMenu} aria-label="Menú"><Menu className="size-5" /></button>
       <div className="flex-1">
-        {mode && (
+        {/* Indicador técnico (API/local): sólo le interesa al administrador o cuando no hay servidor. */}
+        {mode && (puede('administrar') || mode !== 'api') && (
           <motion.span initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} title={mode === 'api' ? 'Conectado a la API Spring Boot' : 'Sin backend: datos guardados en este navegador'}
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${mode === 'api' ? 'border-int-300 bg-int-50 text-int-700' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
             {mode === 'api' ? <Server className="size-3.5" /> : <HardDrive className="size-3.5" />}<span className="hidden sm:inline">{mode === 'api' ? 'API Spring Boot' : 'Modo local'}</span>
@@ -207,10 +222,10 @@ function ConQuery({ page: Page }) {
   return <Page query={sp} />
 }
 
-/** Guardia de rol: sin el permiso, redirige al inicio en vez de mostrar una página vacía. */
-function RequierePermiso({ permiso, children }) {
-  const { puede } = useStore()
-  return puede(permiso) ? children : <Navigate to="/flujo" replace />
+/** Guardia de rol: si la página no corresponde al rol, vuelve a Inicio en vez de mostrar algo a medias. */
+function RequiereRuta({ id, children }) {
+  const { sesion } = useStore()
+  return puedeVerRuta(rolDe(sesion), id) ? children : <Navigate to="/inicio" replace />
 }
 
 function NoEncontrada() {
@@ -218,8 +233,8 @@ function NoEncontrada() {
     <div className="grid place-items-center py-24 text-center">
       <motion.div initial={{ rotate: -30, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} transition={spring}><Compass className="size-12 text-muted" /></motion.div>
       <h1 className="mt-4 text-2xl font-semibold">Esta página no existe</h1>
-      <p className="mt-1 text-sm text-muted">Revisa la dirección o vuelve al flujo principal.</p>
-      <NavLink to="/flujo" className="mt-5 rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">Ir al inicio</NavLink>
+      <p className="mt-1 text-sm text-muted">Revisa la dirección o vuelve al inicio.</p>
+      <NavLink to="/inicio" className="mt-5 rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">Ir al inicio</NavLink>
     </div>
   )
 }
@@ -229,7 +244,6 @@ function Layout() {
   const { data } = useStore()
   const [menu, setMenu] = useState(false)
   useEffect(() => { document.querySelector('main')?.scrollTo({ top: 0 }) }, [location.pathname])
-  const rutas = NAV.flatMap((g) => g.items.map((it) => ({ ...it, permiso: g.permiso })))
 
   return (
     <FuentesProvider>
@@ -252,9 +266,9 @@ function Layout() {
           <AnimatePresence mode="wait">
             <motion.div key={location.pathname} initial="hidden" animate="show" exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }} variants={{ hidden: {}, show: { transition: { staggerChildren: 0.045 } } }} className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">
               <Routes location={location}>
-                <Route path="/" element={<Navigate to="/flujo" replace />} />
-                {rutas.map((r) => (
-                  <Route key={r.id} path={`/${r.id}`} element={r.permiso ? <RequierePermiso permiso={r.permiso}><ConQuery page={r.page} /></RequierePermiso> : <ConQuery page={r.page} />} />
+                <Route path="/" element={<Navigate to="/inicio" replace />} />
+                {Object.entries(PAGINAS).map(([id, P]) => (
+                  <Route key={id} path={`/${id}`} element={<RequiereRuta id={id}><ConQuery page={P.page} /></RequiereRuta>} />
                 ))}
                 <Route path="*" element={<NoEncontrada />} />
               </Routes>
